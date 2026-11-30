@@ -83,15 +83,21 @@ export function resolveViewerShortcut(
   options: { helpOpen: boolean },
 ): ViewerShortcutCommand | null {
   if (event.defaultPrevented) return null;
-  if (event.metaKey || event.ctrlKey || event.altKey) return null;
+  if (event.metaKey) return null;
   if (isTextInputTarget(event.target)) return null;
+
+  // "?", "[" and "]" match the character typed. Many keyboard layouts type
+  // them with AltGr, which Windows reports as Ctrl+Alt, or with Option on the
+  // Mac, so Alt does not rule them out. Ctrl without Alt still does.
+  if (!event.ctrlKey || event.altKey) {
+    if (event.key === "?") return { type: "toggleHelp" };
+    if (event.key === "[") return { type: "seekMoment", direction: -1 };
+    if (event.key === "]") return { type: "seekMoment", direction: 1 };
+  }
+  if (event.ctrlKey || event.altKey) return null;
 
   if (event.key === "Escape" && options.helpOpen) {
     return { type: "closeHelp" };
-  }
-
-  if (event.key === "?") {
-    return { type: "toggleHelp" };
   }
 
   if (event.key === "ArrowLeft" && !event.shiftKey) {
@@ -100,14 +106,6 @@ export function resolveViewerShortcut(
 
   if (event.key === "ArrowRight" && !event.shiftKey) {
     return { type: "seekRelative", deltaMs: SEEK_STEP_MS };
-  }
-
-  if (event.key === "[") {
-    return { type: "seekMoment", direction: -1 };
-  }
-
-  if (event.key === "]") {
-    return { type: "seekMoment", direction: 1 };
   }
 
   if ((event.key === " " || event.code === "Space") && !event.shiftKey) {
